@@ -733,8 +733,8 @@ export class ChartEngine {
     // Touch Precision Magnifier Loupe (prevents finger occlusion when drawing/inspecting)
     if (this.mouse.inside && this.mouse.touchLoupe && this.mouse.x < pw && this.mouse.y < ph) {
       const rLoupe = 44;
-      const lx = this.mouse.x < pw * 0.5 ? pw - rLoupe - 14 : rLoupe + 14;
-      const ly = rLoupe + 56;
+      const lx = pw - rLoupe - 14;
+      const ly = ph - rLoupe - 14;
       ctx.save();
       ctx.beginPath();
       ctx.arc(lx, ly, rLoupe, 0, Math.PI * 2);
@@ -924,20 +924,18 @@ export class ChartEngine {
             this.scheduleRender();
           }
         }
-
-        // Long-press (420ms without moving >10px) triggers Crosshair inspection + Context Menu
+        // Long-press (420ms without moving >10px) activates Crosshair + Loupe; Context Menu opens on release
         longPressTimer = setTimeout(() => {
+          const ctxEl = document.getElementById("chart-context-menu");
+          if (ctxEl) ctxEl.classList.add("hidden");
           this.mouse = { x: pt.x, y: pt.y, inside: true, touchLoupe: true };
-          touchState = { mode: "crosshair_inspect", startX: pt.clientX, startY: pt.clientY };
+          touchState = { mode: "crosshair_inspect", startX: pt.clientX, startY: pt.clientY, lastPt: pt };
           if (window.AndroidBridge && window.AndroidBridge.hapticTick) {
             window.AndroidBridge.hapticTick(25);
           }
           this.scheduleRender();
-          if (this.onContextMenu && pt.x < this.plotW && pt.y < this.plotH) {
-            this.onContextMenu(pt.clientX, pt.clientY, this.yToPrice(pt.y, range), pt.x, pt.y, range);
-          }
         }, 420);
-
+        
         if (pt.x > this.plotW) {
           this.drag = { mode: "yscale", y: pt.clientY, range };
           touchState = { mode: "yscale", startX: pt.clientX, startY: pt.clientY };
@@ -985,12 +983,13 @@ export class ChartEngine {
           this.scheduleRender();
           return;
         }
-        if (touchState.mode === "crosshair_inspect") {
+      if (touchState.mode === "crosshair_inspect") {
           e.preventDefault();
+          touchState.lastPt = pt;
           this.mouse = { x: pt.x, y: pt.y, inside: true, touchLoupe: true };
           this.scheduleRender();
           return;
-        }
+          }
         if (this.drag) {
           e.preventDefault();
           if (this.drag.mode === "pan") {
@@ -1013,10 +1012,17 @@ export class ChartEngine {
       }
     }, { passive: false });
 
-    this.canvas.addEventListener("touchend", () => {
+        this.canvas.addEventListener("touchend", (e) => {
       clearLongPress();
       if (touchState && touchState.mode === "drawing" && this.drawings) {
         this.drawings.onMouseUp();
+      }
+      if (touchState && touchState.mode === "crosshair_inspect") {
+        const endPt = (e.changedTouches && e.changedTouches[0]) ? getChartXY(e.changedTouches[0]) : touchState.lastPt;
+        const range = this._priceRange(this._computeBars());
+        if (endPt && this.onContextMenu && endPt.x < this.plotW && endPt.y < this.plotH) {
+          this.onContextMenu(endPt.clientX, endPt.clientY, this.yToPrice(endPt.y, range), endPt.x, endPt.y, range);
+        }
       }
       this.drag = null;
       touchState = null;
