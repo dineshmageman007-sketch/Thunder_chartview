@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ChartView — Mobile Trading Terminal</title>
+  <link rel="stylesheet" href="/frontend/css/theme.css?v=11.0" />
+  <link rel="stylesheet" href="/frontend/css/mobile.css?v=11.0" />
+</head>
+<body>
+  <div id="offline-banner" class="offline-banner hidden">
+    <span>Local Python engine starting...</span>
+  </div>
+
+  <!-- Primary Top Toolbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-symbol" class="tv-btn symbol-btn" title="Select Symbol / Download Binance History">
+        <span class="dot-badge"></span>
+        <span id="active-symbol-label">BTCUSDT.P</span>
+        <span class="caret">▾</span>
+      </button>
+      <div class="sep"></div>
+      <div class="tf-group" id="tf-group">
+        <button class="tv-btn tf-btn" data-tf="1m">1m</button>
+        <button class="tv-btn tf-btn" data-tf="5m">5m</button>
+        <button class="tv-btn tf-btn active" data-tf="15m">15m</button>
+        <button class="tv-btn tf-btn" data-tf="1h">1h</button>
+        <button class="tv-btn tf-btn" data-tf="2h">2h</button>
+        <button class="tv-btn tf-btn" data-tf="3h">3h</button>
+        <button class="tv-btn tf-btn" data-tf="4h">4h</button>
+        <button class="tv-btn tf-btn" data-tf="1d">D</button>
+        <button class="tv-btn tf-btn" data-tf="1w">W</button>
+      </div>
+      <div class="sep"></div>
+      <select id="candle-style" class="tv-select" title="Chart Style">
+        <option value="candles">Candles</option>
+        <option value="hollow">Hollow</option>
+        <option value="heikin">Heikin Ashi</option>
+        <option value="line">Line</option>
+        <option value="area">Area</option>
+      </select>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btn-indicators" class="tv-btn" title="Indicators & Pine Scripts">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        <span>Indicators</span>
+      </button>
+      <button id="btn-alert" class="tv-btn" title="Price Alerts">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Alert</span>
+      </button>
+      <button id="btn-replay" class="tv-btn" title="Bar Replay">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
+        <span>Replay</span>
+      </button>
+      <button id="btn-undo" class="tv-btn icon-only" title="Undo Drawing">↶</button>
+      <button id="btn-redo" class="tv-btn icon-only" title="Redo Drawing">↷</button>
+      <div class="pine-dd-wrap">
+        <button id="btn-pine-menu" class="tv-btn" title="Run Pine Script from pine files/">Pine ▾</button>
+        <div id="pine-dropdown" class="pine-dropdown hidden"></div>
+      </div>
+      <button id="btn-sweep-lab" class="tv-btn" title="Scenario Sweep & JS Runner">🧪 Sweep</button>
+      <button id="btn-toggle-watchlist" class="tv-btn" title="Toggle Watchlist">☰ List</button>
+      <button id="btn-split-layout" class="tv-btn" title="Toggle 1x1 / 2x1 Split Chart">⊞ 1x1</button>
+      <select id="fee-profile-select" class="tv-select fee-select" title="Platform Fee Profile">
+        <option value="crypto_futures">Crypto Futures (CoinDCX + 18% GST)</option>
+        <option value="commodities_futures">Commodities Futures (CoinDCX + 18% GST)</option>
+      </select>
+      <button id="btn-import-android" class="tv-btn android-only" title="Import .pine or .csv file from phone storage">📥 Import</button>
+      <button id="btn-refresh-folders" class="tv-btn" title="Rescan folders">↻ Sync</button>
+      <button id="btn-snapshot" class="tv-btn icon-only" title="Save Chart Snapshot PNG">📷</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Drawing Toolbar -->
+    <aside class="leftbar" id="leftbar"></aside>
+    <div id="tool-flyout" class="tool-flyout hidden"></div>
+
+    <!-- Chart Container -->
+    <main class="chart-stage">
+      <div class="charts-grid" id="charts-grid">
+      <div class="chart-canvas-wrap active-pane" id="chart-wrap">
+        <canvas id="chart-canvas"></canvas>
+
+        <!-- OHLCV & Active Indicators Legend Overlay -->
+        <div class="ohlcv-overlay" id="ohlcv-overlay">
+          <div class="ohlcv-title-row">
+            <span class="ohlcv-symbol" id="legend-title">BTCUSDT · 15m · LOCAL</span>
+            <button id="live-pill" class="market-pill live-btn" title="Toggle Live Binance WebSocket">● LIVE</button>
+            <span class="ohlcv-values" id="legend-ohlcv">
+              <span>O <b id="val-o">-</b></span>
+              <span>H <b id="val-h">-</b></span>
+              <span>L <b id="val-l">-</b></span>
+              <span>C <b id="val-c">-</b></span>
+              <span id="val-chg" class="chg">-</span>
+            </span>
+          </div>
+          <div class="trade-boxes">
+            <div class="quote-box sell">
+              <div class="q-price" id="quote-sell">-</div>
+              <div class="q-label">SELL</div>
+            </div>
+            <div class="quote-box buy">
+              <div class="q-price" id="quote-buy">-</div>
+              <div class="q-label">BUY</div>
+            </div>
+          </div>
+          <div id="active-indicators-legend" class="active-ind-legend"></div>
+        </div>
+
+        <!-- Bar Replay Floating Control Bar -->
+        <div id="replay-bar" class="replay-bar hidden">
+          <span id="replay-status" class="muted">Replay ready</span>
+          <button id="replay-play" class="tv-btn active">▶ Play</button>
+          <button id="replay-step" class="tv-btn">⏭ Step</button>
+          <select id="replay-speed" class="tv-select">
+            <option value="800">1x</option>
+            <option value="400" selected>2x</option>
+            <option value="150">5x</option>
+          </select>
+          <button id="replay-exit" class="tv-btn">✕ Exit</button>
+        </div>
+
+        <div id="toast-msg" class="toast-msg hidden"></div>
+
+        <!-- Floating Favorites Toolbar (Touch + Mouse Draggable) -->
+        <div id="favorites-bar" class="floating-toolbar favorites-bar"><span class="drag-grip" title="Drag Favorites">⋮⋮</span><div id="favorites-items" class="favorites-items"></div></div>
+
+        <!-- Floating Drawing Properties Bar (shown when a drawing is selected) -->
+        <div id="drawing-props-bar" class="floating-toolbar props-bar hidden">
+          <span class="drag-grip">⋮⋮</span>
+          <input id="dp-color" type="color" title="Color" value="#2962ff" />
+          <select id="dp-width" class="tv-select dp-sel" title="Line Width">
+            <option value="1">1px</option>
+            <option value="2" selected>2px</option>
+            <option value="3">3px</option>
+            <option value="4">4px</option>
+          </select>
+          <select id="dp-style" class="tv-select dp-sel" title="Line Style">
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="dotted">Dotted</option>
+          </select>
+          <span id="dp-pos-fields" class="hidden" style="display:inline-flex;align-items:center;gap:4px;">
+            <input id="dp-cap" class="tv-input dp-sel" type="number" min="1" step="100" style="width:62px;" title="Position Capital" />
+            <input id="dp-lev" class="tv-input dp-sel" type="number" min="1" max="125" step="1" style="width:44px;" title="Leverage (x)" />
+          </span>
+          <button id="dp-lock" class="tv-btn icon-only" title="Lock Drawing">🔓</button>
+          <button id="dp-delete" class="tv-btn icon-only" title="Delete Drawing">🗑</button>
+        </div>
+
+        <!-- Right-Click / Long-Press Chart Context Menu -->
+        <div id="chart-context-menu" class="context-menu hidden">
+          <div id="ctx-drawing-group" class="hidden">
+            <button class="ctx-item" data-ctx="clone_drawing"><span>Clone drawing</span></button>
+            <button class="ctx-item" data-ctx="lock_drawing"><span id="ctx-lock-one-label">Lock drawing</span></button>
+            <button class="ctx-item danger" data-ctx="del_drawing"><span>Remove drawing</span></button>
+            <div class="ctx-sep"></div>
+          </div>
+          <button class="ctx-item" data-ctx="reset"><span>Reset chart view</span></button>
+          <button class="ctx-item" data-ctx="copy_price"><span id="ctx-copy-label">Copy price</span></button>
+          <button class="ctx-item" data-ctx="add_alert"><span id="ctx-alert-label">Add alert at price</span></button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" data-ctx="lock_all"><span id="ctx-lock-label">Lock all drawings</span></button>
+          <button class="ctx-item danger" data-ctx="clear_drawings"><span id="ctx-clear-label">Remove drawings</span></button>
+        </div>
+      </div>
+
+      <!-- Secondary Split Chart Pane (2x1) -->
+      <div class="chart-canvas-wrap hidden" id="chart-wrap-2">
+        <canvas id="chart-canvas-2"></canvas>
+        <div class="ohlcv-overlay">
+          <div class="ohlcv-title-row">
+            <span class="ohlcv-symbol" id="legend-title-2">Secondary Chart</span>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- Pine Script Editor Drawer -->
+      <section id="pine-drawer" class="pine-drawer hidden">
+        <div class="pine-header">
+          <div class="pine-header-left">
+            <strong>Pine Editor</strong>
+            <input id="pine-filename" class="tv-input pine-fname" type="text" value="custom_strategy.pine" />
+          </div>
+          <div class="pine-header-right">
+            <button id="pine-save-btn" class="tv-btn">Save</button>
+            <button id="pine-run-btn" class="tv-btn active">▶ Run</button>
+            <button id="pine-close" class="tv-btn icon-only">✕</button>
+          </div>
+        </div>
+        <textarea id="pine-code" class="pine-textarea" spellcheck="false"></textarea>
+        <div id="pine-console" class="pine-console">Ready. Write Pine v4/v5/v6 code or open a file from Indicators.</div>
+      </section>
+
+      <!-- Collapsible TradingView-style Strategy Tester Drawer -->
+      <section id="strategy-drawer" class="strategy-drawer hidden">
+        <div id="st-resizer" class="st-resizer" title="Drag to resize Strategy Tester"></div>
+        <div class="st-header">
+          <div class="st-hdr-left">
+            <strong id="st-title">Strategy Tester</strong>
+            <div class="st-tabs">
+              <button class="st-tab active" data-st-tab="overview">Overview</button>
+              <button class="st-tab" data-st-tab="performance">Performance</button>
+              <button class="st-tab" data-st-tab="trades_analysis">Analysis</button>
+              <button class="st-tab" data-st-tab="list_of_trades">Trades</button>
+            </div>
+          </div>
+          <div class="st-hdr-actions">
+            <button id="st-export-csv" class="tv-btn" title="Export Trades CSV">⬇ CSV</button>
+            <button id="st-close" class="modal-close" title="Close Strategy Tester">✕</button>
+          </div>
+        </div>
+        <div id="st-body" class="st-body"></div>
+      </section>
+
+      <!-- Bottom Range & Clock Bar -->
+      <footer class="bottombar">
+        <div class="range-group" id="range-group">
+          <button class="range-btn" data-bars="48">1D</button>
+          <button class="range-btn" data-bars="120">5D</button>
+          <button class="range-btn" data-bars="240">1M</button>
+          <button class="range-btn active" data-bars="0">All</button>
+          <span class="sep-dot">·</span>
+          <button id="btn-scale-pct" class="range-btn" title="Percentage Scale">%</button>
+          <button id="btn-scale-log" class="range-btn" title="Logarithmic Scale">log</button>
+          <span class="sep-dot">·</span>
+          <select id="bar-limit-select" class="tv-select dp-sel" title="Max Candles Loaded on Chart">
+            <option value="5000">5k bars</option>
+            <option value="15000">15k bars</option>
+            <option value="50000" selected>50k bars</option>
+            <option value="100000">100k bars</option>
+            <option value="250000">250k bars</option>
+          </select>
+          <span class="sep-dot">·</span>
+          <button id="btn-strategy-tester" class="range-btn" title="Open Strategy Tester Report">📊 Strategy</button>
+        </div>
+        <div class="bottom-right">
+          <span id="status-msg" class="status-msg">Ready</span>
+          <span class="sep-dot">·</span>
+          <span id="clock-label" class="clock-label">--:--:--</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Right Watchlist Sidebar -->
+    <aside id="watchlist-sidebar" class="watchlist-sidebar hidden">
+      <div class="watchlist-header">
+        <strong>Watchlist</strong>
+        <button class="modal-close" id="watchlist-close">✕</button>
+      </div>
+      <div id="watchlist-items" class="watchlist-items"></div>
+    </aside>
+  </div>
+
+  <!-- Symbol / Binance Downloader Modal -->
+  <div id="symbol-modal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>Symbols &amp; Binance Downloader</h3>
+        <button class="modal-close" data-close="symbol-modal">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="tab-local-symbols">Local Files</button>
+        <button class="tab-btn" data-tab="tab-binance-dl">Download from Binance</button>
+      </div>
+      <div id="tab-local-symbols" class="modal-body">
+        <div class="bn-search-row">
+          <input id="symbol-filter" class="tv-input" type="text" placeholder="Filter local symbols..." />
+          <button id="btn-import-sym-modal" class="tv-btn android-only">+ Import CSV</button>
+        </div>
+        <div id="symbol-list" class="item-list"></div>
+      </div>
+      <div id="tab-binance-dl" class="modal-body hidden">
+        <div class="bn-controls">
+          <div class="bn-search-row">
+            <input id="bn-query" class="tv-input" type="search" inputmode="search" enterkeyhint="search" placeholder="Search symbol (e.g. BTCUSDT, SOLUSDT, ETH)..." value="BTC" />
+            <button id="bn-search-btn" class="tv-btn active">Search</button>
+          </div>
+          <div class="bn-filter-row">
+            <select id="bn-market" class="tv-select">
+              <option value="usdm">USDT-M (.P)</option>
+              <option value="spot">Spot</option>
+            </select>
+            <select id="bn-interval" class="tv-select">
+              <option value="1m">1m</option>
+              <option value="5m">5m</option>
+              <option value="15m" selected>15m</option>
+              <option value="1h">1h</option>
+              <option value="2h">2h</option>
+              <option value="4h">4h</option>
+              <option value="1d">1d</option>
+            </select>
+            <select id="bn-bars" class="tv-select">
+              <option value="500">500 bars</option>
+              <option value="1500" selected>1500 bars</option>
+              <option value="3000">3000 bars</option>
+              <option value="5000">5000 bars</option>
+              <option value="0">All History</option>
+            </select>
+          </div>
+        </div>
+        <div id="bn-status" class="muted">Type a symbol to search Binance.</div>
+        <div id="bn-results" class="item-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicators & Pine Modal -->
+  <div id="indicators-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Indicators &amp; Pine Scripts</h3>
+        <button class="modal-close" data-close="indicators-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="bn-filter-row" style="flex-wrap:wrap;">
+          <button class="tv-btn active" data-deriv="funding">+ Funding</button>
+          <button class="tv-btn active" data-deriv="oi">+ Open Int.</button>
+          <button class="tv-btn active" data-deriv="ls_ratio">+ L/S Ratio</button>
+          <button id="btn-import-pine-modal" class="tv-btn android-only">+ Import .pine</button>
+        </div>
+        <input id="ind-filter" class="tv-input" type="search" placeholder="Search built-in indicators or Pine scripts..." />
+        <div id="indicators-list" class="item-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TradingView-style Indicator Settings Modal -->
+  <div id="ind-settings-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="ind-cfg-title">Indicator Settings</h3>
+        <button class="modal-close" data-close="ind-settings-modal">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-cfg-tab="ind-cfg-inputs">Inputs</button>
+        <button class="tab-btn" data-cfg-tab="ind-cfg-style">Style</button>
+      </div>
+      <div id="ind-cfg-inputs" class="modal-body"></div>
+      <div id="ind-cfg-style" class="modal-body hidden"></div>
+      <div class="modal-footer">
+        <button class="tv-btn" data-close="ind-settings-modal">Cancel</button>
+        <button id="ind-cfg-apply" class="tv-btn active">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Price Alerts Modal -->
+  <div id="alerts-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Price Alerts</h3>
+        <button class="modal-close" data-close="alerts-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="bn-controls">
+          <div class="bn-filter-row">
+            <select id="al-cond" class="tv-select">
+              <option value="above">Crossing Above</option>
+              <option value="below">Crossing Below</option>
+            </select>
+            <input id="al-price" class="tv-input" type="number" inputmode="decimal" step="0.1" placeholder="Price..." />
+          </div>
+          <div class="bn-search-row">
+            <input id="al-note" class="tv-input" type="text" placeholder="Note (optional)" />
+            <button id="al-add-btn" class="tv-btn active">Create</button>
+          </div>
+        </div>
+        <div id="alerts-list" class="item-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenario Sweep Modal -->
+  <div id="sweep-modal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>🧪 Scenario Sweep Lab</h3>
+        <button class="modal-close" data-close="sweep-modal">✕</button>
+      </div>
+      <div class="modal-tabs" style="justify-content:space-between;align-items:center;">
+        <div style="display:flex;overflow-x:auto;">
+          <button class="tab-btn active" data-sw-tab="sw-tab-py">Built-in Sweep</button>
+          <button class="tab-btn" data-sw-tab="sw-tab-js">Feed <code>.js</code> Script</button>
+        </div>
+        <button id="sw-dl-csv" class="tv-btn" style="margin-right:8px;flex-shrink:0;" disabled>⬇ CSV</button>
+      </div>
+      <div class="modal-body">
+        <div id="sw-tab-py" class="opt-controls">
+          <label>Candles
+            <select id="sw-limit" class="tv-select">
+              <option value="50000">50k</option>
+              <option value="200000" selected>200k</option>
+              <option value="0">All History</option>
+            </select>
+          </label>
+          <label>Entry Fee
+            <select id="sw-entry-mode" class="tv-select">
+              <option value="maker" selected>Maker (0.02% + GST)</option>
+              <option value="taker">Taker (0.05% + GST)</option>
+            </select>
+          </label>
+          <button id="sw-run-py" class="tv-btn active">▶ Run Sweep</button>
+        </div>
+        <div id="sw-tab-js" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="opt-controls" style="align-items:center;">
+            <input id="sw-js-file" type="file" accept=".js" class="tv-input" style="max-width:220px;" />
+            <label style="flex-direction:row;align-items:center;gap:6px;font-size:12px;color:var(--text-primary);">
+              <input id="sw-js-taker" type="checkbox" /> --taker-entry
+            </label>
+            <button id="sw-run-js" class="tv-btn active">▶ Run JS Sweep</button>
+          </div>
+          <textarea id="sw-js-code" class="pine-textarea sw-js-editor" placeholder="Upload sweep_v7.js / sweep_v10.js or paste JS sweep code here..."></textarea>
+          <pre id="sw-js-stdout" class="pine-console hidden" style="max-height:110px;overflow:auto;white-space:pre;"></pre>
+        </div>
+        <div id="sw-status" class="muted" style="font-size:11px;">Tests 8 orthogonal 3-indicator setups + RANDOM control across 15m–240m, min-stop floors, and Fixed/Trailing exits.</div>
+        <div id="sw-results" class="st-table-wrap" style="max-height:320px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/frontend/js/app.js?v=11.0"></script>
+</body>
+</html>

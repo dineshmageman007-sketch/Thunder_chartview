@@ -1,0 +1,340 @@
+/* Native Mobile App UI & Touch Ergonomics for ChartView Android */
+
+.caret {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.bn-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.bn-search-row .tv-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bn-search-row .tv-btn {
+  flex-shrink: 0;
+}
+.bn-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.bn-filter-row .tv-select,
+.bn-filter-row .tv-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  html, body {
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Two-row mobile app header so EVERY tool is reachable without hiding off-screen */
+  .topbar {
+    height: auto;
+    min-height: 76px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .topbar-left, .topbar-right {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    gap: 4px;
+    padding-bottom: 1px;
+  }
+  .topbar-left::-webkit-scrollbar,
+  .topbar-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topbar-left > *, .topbar-right > * {
+    flex-shrink: 0;
+  }
+
+  .sep {
+    height: 16px;
+    margin: 0 2px;
+  }
+
+  .tv-btn {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .tv-btn.icon-only {
+    width: 30px;
+  }
+
+  .symbol-btn {
+    font-size: 12.5px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+  }
+
+  .tv-select {
+    height: 30px;
+    padding: 0 6px;
+    font-size: 11.5px;
+  }
+  .fee-select {
+    max-width: 155px;
+  }
+
+  /* Left Drawing Toolbar: compact touch-friendly rail */
+  .leftbar {
+    width: 38px;
+    padding: 4px 0;
+    gap: 2px;
+    scrollbar-width: none;
+  }
+  .leftbar::-webkit-scrollbar { display: none; }
+
+  .tool-group-wrap {
+    width: 36px;
+  }
+  .tool-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .flyout-arrow {
+    opacity: 0.85;
+    width: 12px;
+    height: 16px;
+    font-size: 11px;
+  }
+  .tool-flyout {
+    left: 42px;
+    min-width: 210px;
+    max-width: calc(100vw - 50px);
+  }
+  .flyout-row {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+
+  /* OHLCV Overlay & Quote Boxes */
+  .ohlcv-overlay {
+    top: 6px;
+    left: 6px;
+    right: 60px;
+    gap: 4px;
+  }
+  .ohlcv-symbol {
+    font-size: 11.5px;
+  }
+  .ohlcv-values {
+    font-size: 10px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .quote-box {
+    min-width: 68px;
+    padding: 2px 6px;
+  }
+  .q-price {
+    font-size: 10.5px;
+  }
+
+  /* Floating Favorites Bar: placed cleanly below SELL/BUY boxes & touch-draggable */
+  .favorites-bar {
+    top: 76px;
+    left: 8px;
+    right: auto;
+    max-width: calc(100vw - 54px);
+    padding: 4px 6px;
+    touch-action: none;
+  }
+  .favorites-items {
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: calc(100vw - 92px);
+  }
+  .favorites-items::-webkit-scrollbar { display: none; }
+  .drag-grip {
+    font-size: 14px;
+    padding: 4px 6px;
+    color: var(--text-primary);
+    touch-action: none;
+  }
+  .fav-btn {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  /* Floating Drawing Properties Bar */
+  .props-bar {
+    top: auto;
+    bottom: 42px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 48px);
+    overflow-x: auto;
+    touch-action: none;
+  }
+
+  /* Bottom Range Bar: horizontally scrollable so 50k bars & Strategy Tester are never clipped */
+  .bottombar {
+    height: 34px;
+    padding: 0 6px;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .bottombar::-webkit-scrollbar { display: none; }
+  .range-group {
+    flex-shrink: 0;
+    align-items: center;
+    gap: 3px;
+  }
+  .range-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .bottom-right {
+    flex-shrink: 0;
+    font-size: 10px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  /* Bottom-Sheet Style Modals for Mobile Ergonomics */
+  .modal {
+    align-items: flex-end;
+  }
+  .modal-card, .modal-card.modal-wide {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: 86vh !important;
+    border-radius: 14px 14px 0 0;
+    border-bottom: none;
+  }
+  .modal-header {
+    padding: 12px 14px;
+  }
+  .modal-header h3 {
+    font-size: 14px;
+  }
+  .modal-close {
+    font-size: 18px;
+    padding: 4px 8px;
+  }
+  .modal-body {
+    padding: 12px;
+    gap: 8px;
+  }
+  .bn-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .tv-input {
+    height: 38px;
+    font-size: 14px; /* Prevents mobile WebView auto-zoom on focus */
+    padding: 6px 10px;
+  }
+  .list-row {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  /* Watchlist as Full-Height Right Drawer Overlay on Mobile */
+  .watchlist-sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 82vw;
+    max-width: 310px;
+    z-index: 95;
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.75);
+  }
+
+  /* Strategy Tester & Pine Editor Drawers */
+  .strategy-drawer {
+    height: 52vh;
+    max-height: 75vh;
+  }
+  .st-header {
+    height: auto;
+    min-height: 38px;
+    padding: 4px 8px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .st-hdr-left {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .st-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .st-tabs::-webkit-scrollbar { display: none; }
+  .st-tab {
+    padding: 4px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .st-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .st-perf-grid, .st-ta-grid {
+    grid-template-columns: 1fr;
+  }
+  .st-kv-list {
+    grid-template-columns: 1fr;
+  }
+
+  .pine-drawer {
+    height: 50vh;
+  }
+  .pine-fname {
+    width: 135px;
+    height: 30px;
+    font-size: 12px;
+  }
+  .pine-textarea, .sw-js-editor {
+    font-size: 13px !important;
+    min-height: 130px;
+  }
+
+  /* Replay Bar */
+  .replay-bar {
+    bottom: 40px;
+    width: calc(100vw - 48px);
+    left: calc(50% + 18px);
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 6px 8px;
+    gap: 5px;
+  }
+
+  /* Toast Notification */
+  .toast-msg {
+    top: auto;
+    bottom: 44px;
+    right: 10px;
+    left: 46px;
+    font-size: 11.5px;
+  }
+}

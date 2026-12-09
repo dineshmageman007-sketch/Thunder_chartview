@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ChartView" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:statusBarColor">#131722</item>
+        <item name="android:navigationBarColor">#131722</item>
+        <item name="android:windowFullscreen">false</item>
+    </style>
+</resources>
